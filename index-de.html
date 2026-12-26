@@ -769,6 +769,71 @@ finish=function(){RSMclear(GK);return _fi.apply(this,arguments)};
 RSM('#home',GK,o=>(o.i+1)+' / '+o.list.length+' · '+o.players.map(p=>(o.players.length>1?p.name+' ':'')+p.score+' pts').join(' · '),o=>{Object.assign(G,o);document.body.classList.toggle('mapmode',o.mode==='carte');if(o.mode==='carte')initMap();(o.list||[]).forEach(p=>p.m&&preload(p.m.src));show('play');question()});
 
 
+/* ===== Globe-Trotteur : photos variées + mode Exploration (Wikidata) ===== */
+const GLANG=(document.documentElement.lang||'fr').slice(0,2);
+const EXX={fr:{on:'Exploration : ON',off:'Exploration',sub:'Des lieux, animaux, plats et tenues tirés en direct de Wikidata : chaque partie est différente !',subOn:'Activé : objets tirés en direct de Wikidata (anecdotes plus courtes)',load:'Exploration du monde sur Wikidata…',none:'Wikidata ne répond pas : on joue avec la liste habituelle.',flagNo:'Pas d’exploration pour les drapeaux'},
+ en:{on:'Explore: ON',off:'Explore',sub:'Places, animals, dishes and outfits pulled live from Wikidata: every game is different!',subOn:'On: items pulled live from Wikidata (shorter facts)',load:'Exploring the world on Wikidata…',none:'Wikidata is not answering: playing with the usual list.',flagNo:'No exploring for flags'},
+ de:{on:'Entdecken: AN',off:'Entdecken',sub:'Orte, Tiere, Gerichte und Trachten live aus Wikidata: jedes Spiel ist anders!',subOn:'Aktiv: Einträge live aus Wikidata (kürzere Infos)',load:'Die Welt wird auf Wikidata erkundet…',none:'Wikidata antwortet nicht: Wir spielen mit der normalen Liste.',flagNo:'Kein Entdecken bei Flaggen'},
+ ar:{on:'الاستكشاف: مفعّل',off:'الاستكشاف',sub:'أماكن وحيوانات وأطباق وأزياء من Wikidata مباشرة: كل جولة مختلفة!',subOn:'مفعّل: عناصر من Wikidata مباشرة (معلومات أقصر)',load:'نستكشف العالم على Wikidata…',none:'Wikidata لا يستجيب: نلعب بالقائمة المعتادة.',flagNo:'لا استكشاف مع الأعلام'}}[GLANG];
+/* --- choix d'une photo différente de la même page --- */
+const IMG_BAD=/(carte|map|karte|logo|blason|coat[_ ]of|wappen|flag|drapeau|flagge|locator|location|lage|icon|ic[oô]ne|plan[_ .]|diagram|sch[eé]ma|signature|stamp|timbre|briefmarke|commons|wiki|portrait|svg|png$|gif$)/i;
+function fileOk(file,title){if(!/\.jpe?g$/i.test(file)||IMG_BAD.test(file))return false;const w=tWords(title).filter(x=>x.length>=4);if(!w.length)return false;const f=new Set(tWords(file.replace(/\.[a-z]+$/i,'')));return w.some(x=>f.has(x))}
+async function varyPhotos(out){const ent=[...out.entries()].filter(([p,v])=>!p.wd);
+ for(let i=0;i<ent.length;i+=40){const part=ent.slice(i,i+40);
+  try{const u='https://fr.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=images&imlimit=max&titles='+encodeURIComponent(part.map(([p])=>p.t).join('|'));
+   const j=await getJSON(u),q=j.query||{},alias={};(q.normalized||[]).forEach(x=>alias[x.from]=x.to);(q.redirects||[]).forEach(x=>alias[x.from]=x.to);
+   const by={};Object.values(q.pages||{}).forEach(pg=>by[pg.title]=pg);
+   part.forEach(([p,v])=>{let t=p.t;for(let k=0;k<3&&alias[t];k++)t=alias[t];const pg=by[t];if(!pg||!pg.images)return;
+    const c=pg.images.map(x=>x.title.replace(/^[^:]+:/,'')).filter(f=>f!==v.file&&fileOk(f,p.t));if(!c.length)return;
+    const k=Math.floor(Math.random()*(c.length+1));if(k===c.length)return;v.main={src:v.src,file:v.file};v.file=c[k];v.src=null})}catch(e){}}}
+/* --- mode Exploration : Wikidata --- */
+const WDQ={
+ lieux:'?item wdt:P1435 wd:Q9259; wdt:P18 ?img; wdt:P17 ?co.',
+ animaux:'?item wdt:P183 ?co; wdt:P18 ?img; wdt:P105 wd:Q7432.',
+ cuisine:'?item wdt:P31 wd:Q746549; wdt:P495 ?co; wdt:P18 ?img.',
+ habits:'?item wdt:P279 wd:Q11460; wdt:P495 ?co; wdt:P18 ?img.'};
+async function wdLoad(th){const key='gt_wd_'+GLANG+'_'+th,c=store.get(key,null);if(c&&Date.now()-c.t<7*864e5&&c.d.length)return c.d;
+ const L=GLANG==='fr'?'fr,en':GLANG+',fr,en';
+ const q=`SELECT ?item ?itemLabel ?itemDescription ?img ?cc WHERE { ${WDQ[th]} ?co wdt:P297 ?cc. SERVICE wikibase:label { bd:serviceParam wikibase:language "${L}". } } LIMIT 4000`;
+ const r=await fetch('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(q),{headers:{Accept:'application/sparql-results+json'}});if(!r.ok)throw new Error(r.status);
+ const j=await r.json(),seenQ=new Set(),d=[];
+ for(const b of j.results.bindings){const id=b.item.value.split('/').pop(),lab=(b.itemLabel||{}).value||'',cc=(b.cc||{}).value||'';
+  if(seenQ.has(id)||/^Q\d+$/.test(lab)||!COUNTRIES[cc])continue;if(th==='animaux'&&/^[A-Z][a-z]+ [a-z]+$/.test(lab)&&GLANG!=='en')continue;
+  seenQ.add(id);const img=decodeURIComponent(b.img.value.split('/').pop());if(!/\.(jpe?g|png)$/i.test(img))continue;
+  d.push([id,lab.slice(0,70),((b.itemDescription||{}).value||'').slice(0,140),img,cc])}
+ const keep=shuffle(d).slice(0,700);try{store.set(key,{t:Date.now(),d:keep})}catch(e){}return keep}
+async function wdPick(n){const ths=cfg.theme==='monde'?['lieux','animaux','cuisine','habits']:[cfg.theme];if(!WDQ[ths[0]])return null;
+ const rec=store.get('gt_recent',[]);let all=[];
+ for(const th of ths){try{all=all.concat((await wdLoad(th)).map(a=>({t:a[1],n:a[1],c:a[4],l:2,f:a[2]?a[2].charAt(0).toUpperCase()+a[2].slice(1)+'.':'',alt:[],th,wd:a[0],m:{src:'https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(a[3])+'?width=1000',file:a[3]}})))}catch(e){}}
+ if(cfg.cont!=='Tous')all=all.filter(x=>cCont(x.c)===cfg.cont);
+ let fresh=all.filter(x=>!rec.includes(x.th+x.t));if(fresh.length<n)fresh=all;if(fresh.length<Math.min(n,6))return null;
+ /* un même pays au plus 2 fois */
+ const per={},out=[];for(const x of shuffle(fresh)){per[x.c]=(per[x.c]||0)+1;if(per[x.c]<=2)out.push(x);if(out.length>=n)break}return out}
+/* intégration dans le chargement des photos */
+const _fp=fetchPhotos;fetchPhotos=async function(list){const wd=list.filter(p=>p.wd),rest=list.filter(p=>!p.wd);
+ const out=rest.length?await _fpVary(rest):new Map();
+ if(wd.length){wd.forEach(p=>out.set(p,{...p.m}));await credits([...out.values()].filter(v=>v.artist==null&&!v.done))}
+ return out};
+async function _fpVary(list){const out=await _fp(list);
+ if(Math.random()<.9){await varyPhotos(out);const alt=[...out.values()].filter(v=>v.src===null);if(alt.length){await credits(alt);alt.forEach(v=>{if(!v.src){v.src=v.main.src;v.file=v.main.file;v.artist=v.main.artist;v.lic=v.main.lic}})}}
+ return out}
+async function credits(vals){const files=[...new Set(vals.map(v=>v.file))];
+ for(let i=0;i<files.length;i+=40){try{const part=files.slice(i,i+40);
+  const u='https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=1000&iiextmetadatafilter=Artist|LicenseShortName&iiextmetadatalanguage=fr&titles='+encodeURIComponent(part.map(f=>'File:'+f).join('|'));
+  const j=await getJSON(u),q=j.query||{},al={};(q.normalized||[]).forEach(x=>al[x.to]=x.from);
+  Object.values(q.pages||{}).forEach(pg=>{const ii=pg.imageinfo&&pg.imageinfo[0];if(!ii)return;const m=ii.extmetadata||{},fname=pg.title.replace(/^(File|Fichier):/,'');
+   vals.forEach(v=>{if(v.file.replace(/_/g,' ')===fname.replace(/_/g,' ')){v.done=1;if(ii.thumburl&&!v.src)v.src=ii.thumburl;v.artist=strip(m.Artist&&m.Artist.value).slice(0,80);v.lic=strip(m.LicenseShortName&&m.LicenseShortName.value)}})})}catch(e){}}}
+/* bouton sur l'accueil */
+{const b=document.createElement('button');b.id='explo';b.className='daily';b.style.marginTop='10px';$('#prog').after(b);
+ const draw=()=>{const on=!!cfg.explore,fl=cfg.theme==='drapeaux';b.innerHTML=`<span class="e">🧭</span><div><b>${on?EXX.on:EXX.off}</b><span>${fl?EXX.flagNo:on?EXX.subOn:EXX.sub}</span></div>`;b.style.opacity=fl?.5:1;b.style.outline=on?'3px solid #ffd75a':'none'};
+ b.onclick=()=>{if(cfg.theme==='drapeaux')return;cfg.explore=!cfg.explore;store.set('gt_cfg',cfg);SND.click();draw()};
+ const _rh=renderHome;renderHome=function(){_rh();draw()};draw()}
+const _st=start;start=async function(daily){if(daily||!cfg.explore||cfg.theme==='drapeaux')return _st(daily);
+ show('loading');$('#ltxt').textContent=EXX.load;$('#lsub').textContent='';
+ let c=null;try{c=await wdPick(cfg.len+8)}catch(e){}
+ if(!c){toast(EXX.none);return _st(daily)}
+ const _p=pick;pick=()=>c;try{return await _st(daily)}finally{pick=_p}};
+
 /* ===== Globe-Trotteur : mode télé + manettes ===== */
 const GTX={fr:{all:'Tout le monde répond sur son téléphone !',pick:'Quel pays ?',sent:'Réponse envoyée ! Regarde la télé',good:'Bonne réponse !',bad:'Raté…',late:'Trop tard !',was:'C’était',pts:'pts',loading:'Préparation des photos…',sum:'Thème, continent, niveau et nombre de photos : ceux choisis sur l’accueil.',photos:'photos',rank:'place'},
  en:{all:'Everyone answers on their phone!',pick:'Which country?',sent:'Answer sent! Look at the TV',good:'Correct!',bad:'Missed…',late:'Too late!',was:'It was',pts:'pts',loading:'Getting the photos ready…',sum:'Theme, continent, level and number of photos: the ones chosen on the home screen.',photos:'photos',rank:'place'},
