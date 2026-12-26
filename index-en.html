@@ -151,6 +151,13 @@ body.mapmode .mapw{display:block}body.mapmode .ans{display:none}body.mapmode #j5
 @keyframes wob{25%{transform:rotate(-10deg) scale(1.1)}75%{transform:rotate(10deg) scale(1.1)}}
 .modal h2{margin:8px 0 4px;font-size:24px;color:var(--yel)}
 .modal p{font-weight:600;color:#dfe6ff;line-height:1.4}
+/* boutons du mode télé aux couleurs du jeu */
+#tvkHB #tvkHBt{display:flex;align-items:center;justify-content:center;gap:14px;text-align:start;line-height:1.2;transition:transform .1s;width:100%;margin:22px 0 0;padding:12px;border-radius:22px;border:8px solid transparent;font-family:Bungee,sans-serif;font-weight:400;font-size:17px;color:#0b1d3a;background:linear-gradient(#fff6df,#ffe9b8) padding-box,repeating-linear-gradient(-45deg,#ff5f8f 0 14px,#fff6df 14px 28px,#2a6fd6 28px 42px,#fff6df 42px 56px) border-box;box-shadow:0 7px 0 #071429,0 14px 26px rgba(0,0,0,.35)}
+#tvkHB #tvkHBt:active{transform:translateY(4px)}
+#tvkHB #tvkHBt svg{width:60px;flex:none}#tvkHB #tvkHBt small{display:block;opacity:1;margin-top:3px}
+#tvkHB small{font-size:13.5px;line-height:1.35;font-weight:800;font-family:Nunito,system-ui,sans-serif;color:#2b426d}
+#tvkHB #tvkHBj{border-radius:22px;margin-top:18px;padding:15px;background:#13284d;border:2px dashed #ffd75a;color:#ffd75a}
+body .tvbtn{background:#13284d;border:2px solid #ffd75a}
 </style>
 <!--fitfix--><meta property="og:type" content="website"><meta property="og:title" content="Globe-Trotteur"><meta property="og:description" content="One photo, one country: where are we? Take the daily challenge!"><meta property="og:url" content="https://bad-mah.github.io/globe-trotteur/index-en.html"><meta property="og:image" content="https://bad-mah.github.io/globe-trotteur/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="description" content="One photo, one country: where are we? Take the daily challenge!"><style id="fitfix">
 
@@ -396,7 +403,7 @@ function pData(d){if(!C||!d)return;$('#tvkDot').classList.add('on');note('');
  TVK._pc.onMsg&&TVK._pc.onMsg(d)}
 TVK.vibrate=()=>{try{navigator.vibrate&&navigator.vibrate([80,60,160])}catch(e){}};
 TVK.homeButtons=function(anchor,onHost,onJoin){if(!anchor||$('#tvkHB'))return;const w=document.createElement('div');w.id='tvkHB';
- w.innerHTML=`<button class="tvk-home" id="tvkHBt">${TX.btn}<small>${TX.sub}</small></button><button class="tvk-home j" id="tvkHBj">${TX.join}</button>`;anchor.parentNode.insertBefore(w,anchor.nextSibling);
+ w.innerHTML=`<button class="tvk-home" id="tvkHBt"><svg viewBox="0 0 72 56" aria-hidden="true"><path d="M27 9L20 2M45 9l7-7" stroke="#0b1d3a" stroke-width="3" stroke-linecap="round"/><rect x="8" y="9" width="56" height="38" rx="8" fill="#0b1d3a"/><rect x="12" y="13" width="48" height="30" rx="5" fill="#bff0ff"/><circle cx="36" cy="28" r="12" fill="#2a9be0"/><path d="M28 21q7-2 8 3t-5 5-3 7q-5-7 0-15zM42 19q7 4 6 10-6 1-7-3t1-7zM38 33q5-1 6 2-2 4-6 5-2-4 0-7z" fill="#3ddc97"/><rect x="1" y="28" width="15" height="25" rx="4" fill="#ff5f8f" stroke="#0b1d3a" stroke-width="2.500"/><circle cx="8.5" cy="41" r="4" fill="#0b1d3a"/><rect x="56" y="28" width="15" height="25" rx="4" fill="#ffd75a" stroke="#0b1d3a" stroke-width="2.500"/><circle cx="63.5" cy="41" r="4" fill="#0b1d3a"/></svg><span>${TX.btn.replace(/^\S+\s/,'')}<small>${TX.sub}</small></span></button><button class="tvk-home j" id="tvkHBj">${TX.join.replace(/^\S+\s/,'')}</button>`;anchor.parentNode.insertBefore(w,anchor.nextSibling);
  $('#tvkHBt').onclick=onHost;$('#tvkHBj').onclick=onJoin};
 TVK.joinCode=()=>{const j=QS.get('join');return j?j.toUpperCase().slice(0,4):''};
 TVK.isPad=()=>!!C;
