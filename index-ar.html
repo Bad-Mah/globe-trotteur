@@ -235,7 +235,7 @@ body.mapmode #play.on .photo{max-height:30vh}
 </section>
 
 <section id="play" class="scr">
-  <div class="top"><button class="pill gq" id="gquit" aria-label="Quitter" onclick="if(window.__ask())window.__exitGame()">✕</button><div class="pill" id="round">1 / 10</div><div class="pill" id="streak">🔥 0</div><div class="pill">⭐ <b id="score">0</b></div></div>
+  <div class="top"><button class="pill gq" id="gquit" aria-label="Quitter" onclick="window.__ask().then(y=>y&&window.__exitGame())">✕</button><div class="pill" id="round">1 / 10</div><div class="pill" id="streak">🔥 0</div><div class="pill">⭐ <b id="score">0</b></div></div>
   <div class="who" id="who"></div>
   <div class="photo" id="photo"><img id="img" alt=""><div class="flag" id="flag"></div><div class="tag" id="tag"></div><div class="pts" id="pts">+200</div><div class="cap" id="cap"></div></div>
   <div class="tbar"><i id="tfill"></i></div>
@@ -329,6 +329,30 @@ const paint=n=>{if(n.nodeType===3){const t=n.data,par=n.parentElement;if(!RX.tes
  else if(n.nodeType===1&&RX.test(n.textContent)){const w=document.createTreeWalker(n,4),a=[];while(w.nextNode())a.push(w.currentNode);a.forEach(paint)}};
 new MutationObserver(m=>m.forEach(r=>r.type==='characterData'?paint(r.target):r.addedNodes.forEach(paint))).observe(document.documentElement,{subtree:true,childList:true,characterData:true});
 return O})();
+</script>
+<style>:root{--ask-bg:linear-gradient(160deg,#2b1d63,#13284d);--ask-c:#b98cff;--ask-g:#b98cff66;--ask-t:#ffd75a;--ask-f:400 21px Bungee,Fredoka,sans-serif;--ask-p:linear-gradient(#ffe68a,#ffbe2e);--ask-i:#3a2200;--ask-s:#b87d00;--ask-v:#040a19cc}</style>
+<script id="fenetre">
+/* Fenêtre de confirmation aux couleurs du jeu (remplace celle du navigateur). psAsk(texte, quitter ?) → promesse vrai/faux.
+   Pendant qu'elle est ouverte, window.__hold met les chronos en pause ; __shift(ms) rattrape le temps à la fermeture. */
+window.psAsk=(()=>{let shut=null;
+const L={fr:['Continuer','Quitter','Annuler','Oui'],en:['Keep playing','Quit','Cancel','Yes'],de:['Weiterspielen','Verlassen','Abbrechen','Ja'],ar:['متابعة اللعب','مغادرة','إلغاء','نعم']};
+return(text,quit)=>{if(shut){shut(false);return Promise.resolve(false)}
+ return new Promise(ok=>{const T=L[(document.documentElement.lang||'fr').slice(0,2)]||L.fr,o=document.createElement('div'),back=document.activeElement,t=Date.now();let who='';try{who=window.__who&&window.__who()||''}catch(e){}
+  const a=PS.C.concat(PS.EM).find(x=>String(who).startsWith(x))||PS.av(0);window.__hold=true;
+  o.id='ask-o';o.setAttribute('role','alertdialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-labelledby','ask-t');
+  o.innerHTML=`<div class="ask-b"><div class="ask-f">${PS.draw(a,2)}</div><h3 id="ask-t"></h3><button type="button" class="ask-y">${T[quit?0:2]}</button><button type="button" class="ask-n">${T[quit?1:3]}</button></div>`;o.querySelector('h3').textContent=text;
+  const key=e=>{e.stopPropagation();if(e.key==='Escape')shut(false)};
+  shut=v=>{shut=null;removeEventListener('keydown',key,true);o.remove();window.__hold=false;if(!v){try{window.__shift&&window.__shift(Date.now()-t)}catch(e){}}if(back&&back.isConnected)back.focus({preventScroll:true});ok(v)};
+  o.onclick=e=>{e.stopPropagation();if(e.target.closest('.ask-n'))shut(true);else if(e.target===o||e.target.closest('.ask-y'))shut(false)};
+  addEventListener('keydown',key,true);document.body.appendChild(o);o.querySelector('.ask-y').focus({preventScroll:true})})}})();
+{const s=document.createElement('style');s.textContent=`#ask-o{position:fixed;inset:0;z-index:2147483001;display:grid;place-items:center;padding:24px;background:var(--ask-v,#0009);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);animation:askv .2s}
+#ask-o .ask-b{width:min(360px,100%);box-sizing:border-box;text-align:center;padding:0 20px 22px;margin-top:60px;border-radius:30px;border:3px solid var(--ask-c);background:var(--ask-bg);box-shadow:0 20px 60px #000a,0 0 50px var(--ask-g);animation:askb .4s cubic-bezier(.2,1.5,.4,1)}
+#ask-o .ask-f{font-size:76px;line-height:1;height:78px;display:flex;align-items:flex-end;justify-content:center}#ask-o .ask-f .ps{height:126px;vertical-align:0}
+#ask-o h3{margin:16px 0 18px;font:var(--ask-f);line-height:1.25;color:var(--ask-t);text-shadow:none;text-transform:none}
+#ask-o button{display:block;width:100%;min-height:54px;margin:0 0 14px;padding:12px;border:0;border-radius:20px;font:var(--ask-f);font-size:19px;cursor:pointer;text-shadow:none;transition:transform .1s}
+#ask-o .ask-y{color:var(--ask-i);background:var(--ask-p);box-shadow:0 6px 0 var(--ask-s)}#ask-o .ask-n{margin:0;min-height:48px;font-size:16px;color:#fff;background:#ffffff1f}
+#ask-o button:active{transform:translateY(3px)}#ask-o button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@keyframes askv{from{opacity:0}}@keyframes askb{from{transform:scale(.7) translateY(40px);opacity:0}}@media(prefers-reduced-motion:reduce){#ask-o,#ask-o .ask-b{animation:none}}`;document.head.appendChild(s)}
 </script>
 <script>
 /* TVK — mode télé + manettes commun aux jeux de la famille (PeerJS) */
@@ -441,7 +465,7 @@ TVK.openJoin=function(cfg,code){/* cfg:{game,onMsg(d),onLobby(),home()} */
   $('#tvkJb').onclick=()=>{leave();cfg.home()};
   $('#tvkJg').onclick=()=>{const c=$('#tvkJc').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,''),n=$('#tvkJn').value.trim();if(c.length!==4){$('#tvkJe').textContent=TX.badCode;return}if(!n){$('#tvkJn').focus();return}st.set('tvk_name',n);go(c,n)};
   $('#tvkJn').onkeydown=e=>{if(e.key==='Enter')$('#tvkJg').click()};
-  $('#tvkQ').onclick=()=>{if(confirm(TX.leave+' ?')){leave();TVK._pc.home()}}}
+  $('#tvkQ').onclick=()=>{psAsk(TX.leave+' ?',1).then(y=>{if(y){leave();TVK._pc.home()}})}}
  const n=st.get('tvk_name','');if(code&&n&&st.get('tvk_last_'+cfg.game,'')===code){go(code,n);return}
  only('tvkJoin');$('#tvkJc').value=code||'';$('#tvkJn').value=n;$('#tvkJe').textContent='';$('#tvkJc').style.display=$('#tvkJcL').style.display=code?'none':'';setTimeout(()=>(code?$('#tvkJn'):$('#tvkJc')).focus(),150)};
 TVK.body=()=>$('#tvkBody');
@@ -612,7 +636,8 @@ function question(){
  if(it.flag||(img.complete&&img.naturalWidth))go();else{img.onload=()=>{img.onload=null;go()};img.onerror=()=>{img.onerror=null;go()}}}
 function pts(){const el=performance.now()-t0;return Math.max(50,Math.round(200-el/TL*150))}
 const mult=pl=>(pl.streak>=2?2:1)*(G.mode==='eclair'?1.5:1);
-function tickT(){const el=performance.now()-t0,r=Math.max(0,1-el/TL);$('#tfill').style.transform=`scaleX(${r})`;$('#pts').textContent='+'+Math.round(pts()*mult(P()));
+window.__shift=ms=>{t0+=ms};window.__who=()=>P().name;
+function tickT(){if(window.__hold)return;const el=performance.now()-t0,r=Math.max(0,1-el/TL);$('#tfill').style.transform=`scaleX(${r})`;$('#pts').textContent='+'+Math.round(pts()*mult(P()));
  if(el>=TL-5000&&((el/1000)|0)!==tickT.l){tickT.l=(el/1000)|0;SND.tick()}if(el>=TL)answer(null)}
 function km(a,b){const R=6371,r=Math.PI/180,[lo1,la1]=MAP.ctr[a]||[0,0],[lo2,la2]=MAP.ctr[b]||[0,0];const h=Math.sin((la2-la1)*r/2)**2+Math.cos(la1*r)*Math.cos(la2*r)*Math.sin((lo2-lo1)*r/2)**2;return Math.round(2*R*Math.asin(Math.sqrt(h)))}
 function answer(code){if(locked)return;locked=true;{const x=G.list[G.i];if(G.players.length>1)PS.pop(P().name,code&&(code===x.c||(x.alt||[]).includes(code))?1:2)}clearInterval(timer);
@@ -730,7 +755,7 @@ function RSM(home,key,info,go){const L=(document.documentElement.lang||'fr').sli
  const h=document.querySelector(home);if(!h)return()=>{};const bar=document.createElement('div');bar.className='rsm';h.prepend(bar);
  function upd(){let o=null;try{o=JSON.parse(localStorage.getItem(key))}catch(e){}if(!o){bar.style.display='none';return}let t='';try{t=info(o)}catch(e){}
   bar.style.display='';bar.innerHTML=`<button class="rsm-go" type="button">▶ ${TX[0]}<small></small></button><button class="rsm-x" type="button" aria-label="${TX[1]}" title="${TX[1]}">✕</button>`;bar.querySelector('small').textContent=t;
-  bar.querySelector('.rsm-go').onclick=()=>{bar.style.display='none';go(o)};bar.querySelector('.rsm-x').onclick=()=>{if(confirm(TX[1]+' ?')){localStorage.removeItem(key);upd()}}}
+  bar.querySelector('.rsm-go').onclick=()=>{bar.style.display='none';go(o)};bar.querySelector('.rsm-x').onclick=()=>{psAsk(TX[1]+' ?').then(y=>{if(y){localStorage.removeItem(key);upd()}})}}
  new MutationObserver(upd).observe(h,{attributes:true,attributeFilter:['class']});upd();return upd}
 const RSMclear=k=>{try{localStorage.removeItem(k)}catch(e){}},RSMsave=(k,o)=>{try{localStorage.setItem(k,JSON.stringify(o))}catch(e){}};
 
@@ -816,7 +841,7 @@ window.__gtv={RM:()=>RM,G:()=>G};
 </body>
 <script>window.__NAV={home:()=>document.querySelector('#home').classList.contains('on')&&!document.querySelector('#modal.on'),
  back:()=>{const m=document.querySelector('#modal.on');if(m){m.classList.remove('on');return}
-  if(document.querySelector('#play.on')){if(window.__ask())window.__exitGame();return}
+  if(document.querySelector('#play.on')){window.__ask().then(y=>y&&window.__exitGame());return}
   if(document.querySelector('#loading.on')){document.querySelector('#lback').click();window.__exitGame();return}
   window.__exitGame()}};
 
@@ -837,7 +862,7 @@ window.__gtv={RM:()=>RM,G:()=>G};
 (function(){
  const L=(document.documentElement.lang||'fr').slice(0,2);
  const T={fr:'Quitter la partie en cours ?',en:'Quit the current game?',de:'Laufendes Spiel verlassen?',ar:'هل تريد مغادرة اللعبة الجارية؟'};
- window.__ask=()=>confirm(T[L]||T.fr);
+ window.__ask=()=>psAsk(T[L]||T.fr,1);
  const C=window.__NAV;if(!C)return;
  let pushed=false,ignore=false,q=0;
  const sync=()=>{q=0;let h;try{h=C.home()}catch(e){return}
