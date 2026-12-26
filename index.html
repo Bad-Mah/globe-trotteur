@@ -568,6 +568,10 @@ $('#len').onclick=e=>{const b=e.target.closest('button');if(!b)return;cfg.len=+b
 function dayKey(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 /* photos Wikipédia / Commons */
 const strip=h=>{const d=document.createElement('div');d.innerHTML=h||'';return (d.textContent||'').replace(/\s+/g,' ').trim()};
+/* une photo n'est gardée que si le titre de la page Wikipédia correspond vraiment à l'objet cherché */
+const T_STOP=new Set(['les','des','de','du','la','le','aux','au','et','en','un','une','d','l','a','the','of','and','sur','pour','avec','par']);
+const tWords=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\([^)]*\)/g,' ').split(/[^a-z0-9]+/).filter(w=>w.length>1&&!T_STOP.has(w)).map(w=>w.replace(/(s|x)$/,''));
+function tMatch(q,title,need){const a=tWords(q),b=new Set(tWords(title));if(!a.length)return false;return a.filter(w=>b.has(w)).length/a.length>=need}
 async function getJSON(u){const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()}
 async function fetchPhotos(list){
  const out=new Map();list=list.filter(p=>!p.flag);
@@ -576,9 +580,9 @@ async function fetchPhotos(list){
   const j=await getJSON(u),q=j.query||{},alias={};
   (q.normalized||[]).forEach(x=>alias[x.from]=x.to);(q.redirects||[]).forEach(x=>alias[x.from]=x.to);
   const byTitle={};Object.values(q.pages||{}).forEach(pg=>byTitle[pg.title]=pg);
-  part.forEach(p=>{let t=p.t;for(let k=0;k<3&&alias[t];k++)t=alias[t];const pg=byTitle[t];if(pg&&pg.thumbnail&&pg.pageimage&&!/\.svg/i.test(pg.pageimage))out.set(p,{src:pg.thumbnail.source,file:pg.pageimage})})}catch(e){}}
+  part.forEach(p=>{let t=p.t;for(let k=0;k<3&&alias[t];k++)t=alias[t];const pg=byTitle[t];if(t!==p.t&&!tMatch(p.t,t,.34))return;if(pg&&pg.thumbnail&&pg.pageimage&&!/\.svg/i.test(pg.pageimage))out.set(p,{src:pg.thumbnail.source,file:pg.pageimage})})}catch(e){}}
  const miss=list.filter(p=>!out.has(p)).slice(0,24);
- await Promise.all(miss.map(async p=>{try{const u='https://fr.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=3&gsrsearch='+encodeURIComponent(p.t)+'&prop=pageimages&piprop=thumbnail|name&pithumbsize=1000';const j=await getJSON(u);const pages=Object.values((j.query||{}).pages||{}).sort((a,b)=>(a.index||0)-(b.index||0));const pg=pages.find(x=>x.thumbnail&&x.pageimage&&!/\.svg/i.test(x.pageimage));if(pg)out.set(p,{src:pg.thumbnail.source,file:pg.pageimage})}catch(e){}}));
+ await Promise.all(miss.map(async p=>{try{const u='https://fr.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=3&gsrsearch='+encodeURIComponent(p.t)+'&prop=pageimages&piprop=thumbnail|name&pithumbsize=1000';const j=await getJSON(u);const pages=Object.values((j.query||{}).pages||{}).sort((a,b)=>(a.index||0)-(b.index||0));const pg=pages.find(x=>x.thumbnail&&x.pageimage&&!/\.svg/i.test(x.pageimage)&&tMatch(p.t,x.title,.75));if(pg)out.set(p,{src:pg.thumbnail.source,file:pg.pageimage})}catch(e){}}));
  const files=[...new Set([...out.values()].map(v=>v.file))];
  for(let i=0;i<files.length;i+=40){try{const part=files.slice(i,i+40);
   const u='https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=extmetadata&iiextmetadatafilter=Artist|LicenseShortName&iiextmetadatalanguage=fr&titles='+encodeURIComponent(part.map(f=>'File:'+f).join('|'));
